@@ -129,6 +129,96 @@ export const SIMULATED_LIVE_LINES: Omit<TranscriptLine, "id" | "time">[] = [
   { speaker: "Budi Santoso", initials: "BS", text: "Saya sudah lampirkan proyeksi lisensi CoMind untuk ekspansi divisi Legal di kuartal depan.", isAction: false },
 ]
 
+export interface SimulatedSpeechTurn {
+  speakerId: string
+  speaker: string
+  initials: string
+  role: string
+  text: string
+  isDecision?: boolean
+  isAction?: boolean
+  actionTitle?: string
+  actionAssignee?: string
+  actionHandle?: string
+  actionDeadline?: string
+  pitch?: number
+  rate?: number
+}
+
+export const LIVE_MEETING_SCRIPT: SimulatedSpeechTurn[] = [
+  {
+    speakerId: "m1",
+    speaker: "Rahma Hidayat",
+    initials: "RH",
+    role: "Head of Operations",
+    text: "Selamat pagi semuanya. Terima kasih sudah hadir tepat waktu. CoMind otomatis mencatat kehadiran kita dan merekam keputusan hari ini.",
+    pitch: 1.05,
+    rate: 1.02,
+  },
+  {
+    speakerId: "m2",
+    speaker: "Andi Pratama",
+    initials: "AP",
+    role: "VP of Engineering",
+    text: "Update dari tim engineering, integrasi sinkronisasi Google Sheets sudah berjalan stabil dengan latensi di bawah satu detik.",
+    pitch: 0.9,
+    rate: 1.04,
+  },
+  {
+    speakerId: "m3",
+    speaker: "Sari Wijaya",
+    initials: "SW",
+    role: "Lead Product Manager",
+    text: "Roadmap Q4 antara Product dan Operations sudah selaras. Kita kunci tanggal rilis di 28 November dan saya co-own migrasi API bersama Andi.",
+    isDecision: true,
+    pitch: 1.15,
+    rate: 1.0,
+  },
+  {
+    speakerId: "m4",
+    speaker: "Budi Santoso",
+    initials: "BS",
+    role: "Finance Controller",
+    text: "Ada penyesuaian anggaran 4,2 persen untuk infrastruktur cloud. Saya akan perbarui master budget spreadsheet sebelum hari Jumat.",
+    isAction: true,
+    actionTitle: "Finalize Cloud Variance Budget Sheet",
+    actionAssignee: "Budi S.",
+    actionHandle: "@Budi",
+    actionDeadline: "15 Nov",
+    pitch: 0.85,
+    rate: 0.98,
+  },
+  {
+    speakerId: "m5",
+    speaker: "Citra Lestari",
+    initials: "CL",
+    role: "IT Security Lead",
+    text: "Untuk onboarding vendor, saya jadwalkan security review sebelum 20 November agar tidak menjadi hambatan rilis.",
+    isAction: true,
+    actionTitle: "Run Vendor Penetration Test Sign-off",
+    actionAssignee: "Citra L.",
+    actionHandle: "@Citra",
+    actionDeadline: "19 Nov",
+    pitch: 1.12,
+    rate: 1.02,
+  },
+  {
+    speakerId: "m6",
+    speaker: "Dewi Rahmawati",
+    initials: "DR",
+    role: "Operations Manager",
+    text: "Baik, Ops Handbook versi 2 juga sudah siap dipublikasikan. Mohon Fajar bantu kirim rekap kehadiran mingguan ke HRIS setelah rapat ini selesai.",
+    isDecision: true,
+    isAction: true,
+    actionTitle: "Sync Weekly Attendance CSV to HRIS",
+    actionAssignee: "Fajar N.",
+    actionHandle: "@Fajar",
+    actionDeadline: "18 Nov",
+    pitch: 1.08,
+    rate: 1.01,
+  },
+]
+
 export const INITIAL_DOCS: SmartDoc[] = [
   {
     id: "doc-1",

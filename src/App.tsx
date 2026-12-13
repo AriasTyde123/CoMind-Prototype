@@ -10,6 +10,7 @@ import {
   formatElapsed,
   icons,
 } from "./components/Icons"
+import LiveMeetModal, { type MeetWindowState } from "./components/LiveMeetModal"
 import MeetingHubView from "./components/MeetingHubView"
 import {
   AttendanceModal,
@@ -33,6 +34,7 @@ import {
   SIMULATED_LIVE_LINES,
   TEAM_MEMBERS,
   WORKSPACES,
+  type SimulatedSpeechTurn,
 } from "./data/mockData"
 import type {
   AutomationLog,
@@ -97,6 +99,10 @@ export default function App() {
   const [copilotMessages, setCopilotMessages] = useState<CopilotMessage[]>(INITIAL_COPILOT_MESSAGES)
   const [isCopilotThinking, setIsCopilotThinking] = useState(false)
   const [isRefreshingSummary, setIsRefreshingSummary] = useState(false)
+
+  // Live Meet simulation window state
+  const [liveMeetOpen, setLiveMeetOpen] = useState(false)
+  const [meetWindowState, setMeetWindowState] = useState<MeetWindowState>("restored")
 
   // Modals & search
   const [showNewMeeting, setShowNewMeeting] = useState(false)
@@ -235,8 +241,93 @@ export default function App() {
     setActiveMeetingId(newId)
     setShowNewMeeting(false)
     setActiveNav("meet")
+    setLiveMeetOpen(true)
+    setMeetWindowState("restored")
     notify("Live AI Meeting Started", `Connected to ${meetCode}`)
     pushLog("Auto-Log Google Meet Attendance", `Started live capture for "${title}"`, "Success")
+  }
+
+  const handleOpenLiveMeet = (id?: string) => {
+    if (id) setActiveMeetingId(id)
+    setLiveMeetOpen(true)
+    setMeetWindowState("restored")
+  }
+
+  const handleLiveSpeechTurn = (meetingId: string, turn: SimulatedSpeechTurn) => {
+    const t = nowTimeStr()
+    setMeetings((prev) =>
+      prev.map((m) => {
+        if (m.id !== meetingId) return m
+        const alreadyLogged = m.transcript.some((line) => line.text === turn.text)
+        const nextTranscript = alreadyLogged
+          ? m.transcript
+          : [
+              ...m.transcript,
+              {
+                id: `tr-live-${Date.now()}-${Math.random()}`,
+                time: t,
+                speaker: turn.speaker,
+                initials: turn.initials,
+                text: turn.text,
+                isDecision: turn.isDecision,
+                isAction: turn.isAction,
+              },
+            ]
+        return {
+          ...m,
+          transcript: nextTranscript,
+          summary: turn.isDecision && !m.summary.includes(turn.text) ? [...m.summary.slice(0, 2), turn.text] : m.summary,
+        }
+      }),
+    )
+    if (turn.isAction && turn.actionTitle) {
+      setActionItems((prev) => {
+        if (prev.some((a) => a.title === turn.actionTitle)) return prev
+        return [
+          {
+            id: `ai-live-${Date.now()}`,
+            title: turn.actionTitle!,
+            assignee: turn.actionAssignee ?? "Budi S.",
+            assigneeHandle: turn.actionHandle ?? "@Budi",
+            deadline: turn.actionDeadline ?? "20 Nov",
+            priority: "High",
+            cta: "Approve & Add to Tracker",
+            target: "tracker",
+            approved: false,
+            sourceMeeting: activeMeeting.title,
+          },
+          ...prev,
+        ]
+      })
+    }
+  }
+
+  const handleUserSpeakInMeet = (meetingId: string, text: string) => {
+    const t = nowTimeStr()
+    const isAction = /@|tolong|mohon|deadline|tugas|action|update|kirim/i.test(text)
+    const isDecision = /sepakat|setuju|approve|putuskan|kunci|final/i.test(text)
+    setMeetings((prev) =>
+      prev.map((m) =>
+        m.id === meetingId
+          ? {
+              ...m,
+              transcript: [
+                ...m.transcript,
+                {
+                  id: `tr-self-${Date.now()}`,
+                  time: t,
+                  speaker: "Rahma Hidayat",
+                  initials: "RH",
+                  text,
+                  isDecision,
+                  isAction,
+                },
+              ],
+            }
+          : m,
+      ),
+    )
+    notify("Voice Captured", "Ucapan Anda ditambahkan ke Live Transcript.")
   }
 
   const handleTogglePauseMeeting = (id: string) => {
@@ -754,16 +845,25 @@ export default function App() {
                 />
                 <div className="relative flex items-start justify-between gap-8">
                   <div>
-                    <button
-                      type="button"
-                      onClick={() => setActiveNav("meet")}
-                      className="inline-flex items-center gap-2 border border-[#111] px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.2em] hover:bg-[#111] hover:text-white"
-                    >
-                      <span className="h-2 w-2 rotate-45 border border-current bg-current" />
-                      {liveMeeting.isLive ? "LIVE SYNC • GOOGLE MEET" : "LAST SYNC • GOOGLE MEET"}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenLiveMeet(liveMeeting.id)}
+                        className="inline-flex items-center gap-2 border border-[#111] px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.2em] hover:bg-[#111] hover:text-white"
+                      >
+                        <span className="h-2 w-2 rotate-45 border border-current bg-current" />
+                        {liveMeeting.isLive ? "LIVE SYNC • GOOGLE MEET" : "LAST SYNC • GOOGLE MEET"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenLiveMeet(liveMeeting.id)}
+                        className="bg-[#111] px-3 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-white hover:bg-[#262626]"
+                      >
+                        ▶ Join Live Meet
+                      </button>
+                    </div>
                     <h1
-                      onClick={() => setActiveNav("meet")}
+                      onClick={() => handleOpenLiveMeet(liveMeeting.id)}
                       className="mt-4 cursor-pointer text-[26px] font-normal leading-tight tracking-tight hover:underline"
                     >
                       {liveMeeting.title}
@@ -771,7 +871,14 @@ export default function App() {
                     <p className="mt-1 text-[12px] text-[#6B6B6B]">
                       Started {liveMeeting.startTime} · Elapsed{" "}
                       <span className="font-medium text-[#111] tabular-nums">{formatElapsed(liveMeeting.elapsedSeconds)}</span> ·{" "}
-                      {liveMeeting.room}
+                      {liveMeeting.room} ·{" "}
+                      <button
+                        type="button"
+                        onClick={() => handleOpenLiveMeet(liveMeeting.id)}
+                        className="text-[#111] underline decoration-dotted hover:font-medium"
+                      >
+                        {liveMeeting.meetCode}
+                      </button>
                     </p>
                   </div>
 
@@ -1006,6 +1113,7 @@ export default function App() {
               onSimulateJoin={handleSimulateJoin}
               onExportAttendance={handleExportAttendance}
               onOpenNewMeeting={() => setShowNewMeeting(true)}
+              onJoinLiveMeet={handleOpenLiveMeet}
             />
           )}
 
@@ -1068,6 +1176,21 @@ export default function App() {
         onCopyText={handleCopyText}
         onSelectMember={setSelectedMember}
       />
+
+      {/* Live Interactive Google Meet Simulation Window */}
+      {liveMeetOpen && (
+        <LiveMeetModal
+          meeting={activeMeeting}
+          windowState={meetWindowState}
+          onChangeWindowState={setMeetWindowState}
+          onClose={() => setLiveMeetOpen(false)}
+          onSpeechTurn={(turn) => handleLiveSpeechTurn(activeMeeting.id, turn)}
+          onUserSpeak={(text) => handleUserSpeakInMeet(activeMeeting.id, text)}
+          onSimulateJoin={(memberId) => handleSimulateJoin(activeMeeting.id, memberId)}
+          onExportAttendance={() => handleExportAttendance(activeMeeting)}
+          onEndMeeting={() => handleEndMeeting(activeMeeting.id)}
+        />
+      )}
 
       {/* Modals */}
       {showNewMeeting && (

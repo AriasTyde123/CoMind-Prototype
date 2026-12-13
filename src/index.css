@@ -26,3 +26,13 @@
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }
 }
+
+@keyframes comindWave {
+  0%, 100% { transform: scaleY(0.3); }
+  50% { transform: scaleY(1); }
+}
+
+.animate-wave-1 { animation: comindWave 0.65s ease-in-out infinite; }
+.animate-wave-2 { animation: comindWave 0.5s ease-in-out 0.15s infinite; }
+.animate-wave-3 { animation: comindWave 0.75s ease-in-out 0.3s infinite; }
+.animate-wave-4 { animation: comindWave 0.55s ease-in-out 0.1s infinite; }

@@ -11,6 +11,7 @@ interface Props {
   onSimulateJoin: (meetingId: string, memberId: string) => void
   onExportAttendance: (meeting: MeetingSession) => void
   onOpenNewMeeting: () => void
+  onJoinLiveMeet: (id: string) => void
 }
 
 export default function MeetingHubView({
@@ -23,6 +24,7 @@ export default function MeetingHubView({
   onSimulateJoin,
   onExportAttendance,
   onOpenNewMeeting,
+  onJoinLiveMeet,
 }: Props) {
   const active = meetings.find((m) => m.id === activeMeetingId) ?? meetings[0]
   const presentCount = active.attendance.filter((a) => a.status === "Present").length
@@ -63,14 +65,33 @@ export default function MeetingHubView({
                 <span className={`h-2 w-2 rotate-45 border border-[#111] ${active.isLive && !active.isPaused ? "bg-[#111]" : "bg-white"}`} />
                 {active.isLive ? (active.isPaused ? "SYNC PAUSED" : "LIVE GOOGLE MEET SYNC") : "RECORDED SESSION"}
               </span>
-              <span className="text-[11px] text-[#6B6B6B]">{active.meetCode}</span>
+              <button
+                type="button"
+                onClick={() => onJoinLiveMeet(active.id)}
+                className="text-[11px] text-[#111] underline decoration-dotted hover:font-medium"
+                title="Click to open interactive Google Meet simulation"
+              >
+                {active.meetCode} ↗
+              </button>
             </div>
-            <h1 className="mt-3 text-[22px] font-normal tracking-tight">{active.title}</h1>
+            <h1
+              onClick={() => onJoinLiveMeet(active.id)}
+              className="mt-3 cursor-pointer text-[22px] font-normal tracking-tight hover:underline"
+            >
+              {active.title}
+            </h1>
             <p className="mt-1 text-[12px] text-[#6B6B6B]">
               {active.date} · Started {active.startTime} · Elapsed <b className="font-medium text-[#111] tabular-nums">{formatElapsed(active.elapsedSeconds)}</b> · {active.room}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onJoinLiveMeet(active.id)}
+              className="bg-[#111] px-3.5 py-2 text-[10px] font-medium uppercase tracking-[0.14em] text-white hover:bg-[#262626]"
+            >
+              ▶ Join Live Meet
+            </button>
             {active.isLive && (
               <>
                 <button
