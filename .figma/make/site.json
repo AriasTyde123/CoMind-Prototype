@@ -1,0 +1,10 @@
+{
+  "description": "AI workspace for enterprise teams that syncs meetings, notes, and project trackers to capture decisions, automate action items, and streamline follow-up.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

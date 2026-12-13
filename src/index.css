@@ -1,0 +1,28 @@
+@import url('https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap');
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Jost', ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    background-color: #F3F2EF;
+    color: #111111;
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    background-image:
+      repeating-radial-gradient(circle at 12% 8%, transparent 0 22px, rgba(20,20,20,0.045) 22px 23px),
+      repeating-radial-gradient(circle at 92% 70%, transparent 0 26px, rgba(20,20,20,0.04) 26px 27px);
+    background-attachment: fixed;
+  }
+  html { -webkit-font-smoothing: antialiased; }
+  :where(a, button, input, select, textarea, [role='button']):focus-visible {
+    outline: 2px solid #111;
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
