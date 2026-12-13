@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import comindIcon from "../assets/comind-icon.png"
 import type { TeamMember } from "../types"
 
 export const LABEL_CLS = "text-[10px] font-medium uppercase tracking-[0.2em] text-[#6B6B6B]"
@@ -14,7 +15,7 @@ export function Oct({ size = 16, children }: { size?: number; children?: ReactNo
 export function CoMindLogo({ size = 38, className = "" }: { size?: number; className?: string }) {
   return (
     <img
-      src={`${import.meta.env.BASE_URL}comind-icon.png`}
+      src={comindIcon}
       alt="CoMind Logo"
       width={size}
       height={Math.round(size * 0.81)}
