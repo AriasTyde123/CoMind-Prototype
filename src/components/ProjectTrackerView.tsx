@@ -18,6 +18,22 @@ interface Props {
   onExportCsv: () => void
 }
 
+function parseDayOfMonth(deadline: string, fallback: number): number {
+  const match = deadline.match(/(\d{1,2})/)
+  if (!match) return fallback
+  const n = Number(match[1])
+  return Number.isFinite(n) && n >= 1 && n <= 31 ? n : fallback
+}
+
+const TIMELINE_START_DAY = 8
+const TIMELINE_END_DAY = 29
+const TIMELINE_DAYS = Array.from(
+  { length: TIMELINE_END_DAY - TIMELINE_START_DAY + 1 },
+  (_, i) => TIMELINE_START_DAY + i,
+)
+const TODAY_DAY = 13
+const LAUNCH_DAY = 28
+
 export default function ProjectTrackerView({
   projectName,
   sheetName,
@@ -33,7 +49,7 @@ export default function ProjectTrackerView({
   onSyncSheets,
   onExportCsv,
 }: Props) {
-  const [viewMode, setViewMode] = useState<"table" | "board">("table")
+  const [viewMode, setViewMode] = useState<"table" | "board" | "timeline">("table")
   const [statusFilter, setStatusFilter] = useState<"All" | TaskStatus>("All")
   const [priorityFilter, setPriorityFilter] = useState<"All" | TaskPriority>("All")
   const [adding, setAdding] = useState(false)
@@ -80,6 +96,13 @@ export default function ProjectTrackerView({
               className={`px-3 py-1.5 text-[10px] font-medium uppercase tracking-wider ${viewMode === "board" ? "bg-[#111] text-white" : "bg-white text-[#111]"}`}
             >
               Board
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("timeline")}
+              className={`px-3 py-1.5 text-[10px] font-medium uppercase tracking-wider ${viewMode === "timeline" ? "bg-[#111] text-white" : "bg-white text-[#111]"}`}
+            >
+              Timeline
             </button>
           </div>
           <button
@@ -278,7 +301,7 @@ export default function ProjectTrackerView({
             </tbody>
           </table>
         </section>
-      ) : (
+      ) : viewMode === "board" ? (
         /* Board View */
         <div className="grid grid-cols-3 gap-4">
           {(["To Do", "In Progress", "Done"] as TaskStatus[]).map((col) => {
@@ -317,6 +340,196 @@ export default function ProjectTrackerView({
             )
           })}
         </div>
+      ) : (
+        /* Timeline / Gantt View */
+        <section className="border border-[#111] bg-white">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DCDAD5] bg-[#F3F2EF]/60 px-5 py-3">
+            <div className="flex items-center gap-3">
+              <span className={LABEL_CLS}>Project Timeline · November 2026</span>
+              <span className="border border-[#111] bg-white px-2 py-0.5 text-[10px] font-medium tabular-nums">
+                {TIMELINE_START_DAY} Nov – {TIMELINE_END_DAY} Nov
+              </span>
+            </div>
+            <div className="flex items-center gap-4 text-[11px] text-[#6B6B6B]">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-2.5 w-4 bg-[#111]" /> Progress
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-2.5 w-4 border border-[#111] bg-[#F3F2EF]" /> Remaining
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-2 w-2 rotate-45 bg-[#111]" /> Today ({TODAY_DAY} Nov)
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="inline-block h-2 w-2 rotate-45 border border-[#111] bg-white" /> Launch ({LAUNCH_DAY} Nov)
+              </span>
+            </div>
+          </div>
+
+          {/* Timeline Header Row */}
+          <div className="overflow-x-auto">
+            <div className="min-w-[780px]">
+              <div className="grid grid-cols-[240px_1fr] border-b border-[#DCDAD5] bg-[#F3F2EF]/30">
+                <div className={`${LABEL_CLS} border-r border-[#DCDAD5] px-5 py-2.5 text-[9px]`}>
+                  Deliverable / Owner
+                </div>
+                <div
+                  className="grid"
+                  style={{ gridTemplateColumns: `repeat(${TIMELINE_DAYS.length}, minmax(0, 1fr))` }}
+                >
+                  {TIMELINE_DAYS.map((day) => {
+                    const isToday = day === TODAY_DAY
+                    const isLaunch = day === LAUNCH_DAY
+                    return (
+                      <div
+                        key={day}
+                        className={`border-r border-[#DCDAD5]/70 py-2 text-center text-[10px] tabular-nums last:border-r-0 ${
+                          isToday
+                            ? "bg-[#111] font-medium text-white"
+                            : isLaunch
+                              ? "bg-[#F3F2EF] font-medium text-[#111]"
+                              : "text-[#6B6B6B]"
+                        }`}
+                        title={isToday ? "Today" : isLaunch ? "Q4 Launch Window" : `${day} Nov`}
+                      >
+                        {day}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Task Timeline Rows */}
+              {filtered.length === 0 ? (
+                <div className="py-10 text-center text-[12px] text-[#6B6B6B]">
+                  No tasks match the current filter.
+                </div>
+              ) : (
+                filtered.map((t, idx) => {
+                  const endDay = Math.min(
+                    TIMELINE_END_DAY,
+                    Math.max(TIMELINE_START_DAY + 2, parseDayOfMonth(t.deadline, 18 + (idx % 8))),
+                  )
+                  const durationDays = t.priority === "High" ? 5 : t.priority === "Medium" ? 4 : 3
+                  const startDay = Math.max(TIMELINE_START_DAY, endDay - durationDays + 1)
+
+                  const totalSpan = TIMELINE_DAYS.length
+                  const leftPct = ((startDay - TIMELINE_START_DAY) / totalSpan) * 100
+                  const widthPct = ((endDay - startDay + 1) / totalSpan) * 100
+                  const todayPct = ((TODAY_DAY - TIMELINE_START_DAY + 0.5) / totalSpan) * 100
+                  const launchPct = ((LAUNCH_DAY - TIMELINE_START_DAY + 0.5) / totalSpan) * 100
+
+                  return (
+                    <div
+                      key={t.id}
+                      className="grid grid-cols-[240px_1fr] items-center border-b border-[#DCDAD5] last:border-b-0 hover:bg-[#F3F2EF]/40"
+                    >
+                      {/* Left Task Label */}
+                      <div className="border-r border-[#DCDAD5] px-5 py-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate text-[12px] font-medium" title={t.title}>
+                            {t.title}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => onCyclePriority(t.id)}
+                            className="shrink-0 text-[10px] text-[#6B6B6B] hover:text-[#111]"
+                            title={`Priority: ${t.priority} (click to cycle)`}
+                          >
+                            {t.priority === "High" ? "▲" : t.priority === "Medium" ? "■" : "▽"}
+                          </button>
+                        </div>
+                        <div className="mt-1 flex items-center justify-between text-[10px] text-[#6B6B6B]">
+                          <span>
+                            {t.assignee} · {startDay}–{endDay} Nov
+                          </span>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => onUpdateProgress(t.id, Math.max(0, t.progress - 25))}
+                              className="border border-[#DCDAD5] bg-white px-1 text-[9px] hover:border-[#111] hover:text-[#111]"
+                              title="Decrease progress"
+                            >
+                              −
+                            </button>
+                            <span className="w-7 text-center font-medium tabular-nums text-[#111]">{t.progress}%</span>
+                            <button
+                              type="button"
+                              onClick={() => onUpdateProgress(t.id, Math.min(100, t.progress + 25))}
+                              className="border border-[#DCDAD5] bg-white px-1 text-[9px] hover:border-[#111] hover:text-[#111]"
+                              title="Increase progress"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Right Gantt Track */}
+                      <div className="relative h-full min-h-[56px]">
+                        {/* Day gridlines */}
+                        <div
+                          className="pointer-events-none absolute inset-0 grid"
+                          style={{ gridTemplateColumns: `repeat(${TIMELINE_DAYS.length}, minmax(0, 1fr))` }}
+                        >
+                          {TIMELINE_DAYS.map((day) => (
+                            <div
+                              key={day}
+                              className={`border-r border-[#DCDAD5]/50 last:border-r-0 ${
+                                day === TODAY_DAY ? "bg-[#F3F2EF]/60" : ""
+                              }`}
+                            />
+                          ))}
+                        </div>
+
+                        {/* Today Vertical Guide */}
+                        <div
+                          className="pointer-events-none absolute bottom-0 top-0 z-10 w-px bg-[#111]"
+                          style={{ left: `${todayPct}%` }}
+                        />
+
+                        {/* Launch Milestone Dashed Guide */}
+                        <div
+                          className="pointer-events-none absolute bottom-0 top-0 z-10 border-l border-dashed border-[#6B6B6B]"
+                          style={{ left: `${launchPct}%` }}
+                        />
+
+                        {/* Interactive Gantt Bar */}
+                        <button
+                          type="button"
+                          onClick={() => onCycleStatus(t.id)}
+                          title={`${t.title} (${t.status} · ${t.progress}%) — Source: ${t.sourceMeeting}. Click to cycle status.`}
+                          className="group absolute top-1/2 z-20 flex h-7 -translate-y-1/2 items-center overflow-hidden border border-[#111] bg-[#F3F2EF] text-left transition-all hover:shadow-[2px_2px_0_#111]"
+                          style={{ left: `${leftPct}%`, width: `${Math.max(widthPct, 8)}%` }}
+                        >
+                          <span
+                            className="h-full bg-[#111] transition-all"
+                            style={{ width: `${t.progress}%` }}
+                          />
+                          <span
+                            className={`pointer-events-none absolute inset-0 flex items-center justify-between px-2 text-[10px] font-medium tracking-wide ${
+                              t.progress >= 55 ? "text-white" : "text-[#111]"
+                            }`}
+                          >
+                            <span className="truncate">{t.status}</span>
+                            <span className="ml-1 shrink-0 tabular-nums">{t.deadline}</span>
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  )
+                })
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between border-t border-[#DCDAD5] bg-[#F3F2EF]/40 px-5 py-2.5 text-[11px] text-[#6B6B6B]">
+            <span>Tip: Klik bar timeline untuk mengubah status, atau gunakan tombol − / + untuk mengatur progres langsung.</span>
+            <span className="tabular-nums text-[#111]">
+              Showing {filtered.length} deliverables · Launch target 28 Nov
+            </span>
+          </div>
+        </section>
       )}
     </div>
   )
