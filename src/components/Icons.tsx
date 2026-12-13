@@ -14,7 +14,7 @@ export function Oct({ size = 16, children }: { size?: number; children?: ReactNo
 export function CoMindLogo({ size = 38, className = "" }: { size?: number; className?: string }) {
   return (
     <img
-      src="/comind-icon.png"
+      src={`${import.meta.env.BASE_URL}comind-icon.png`}
       alt="CoMind Logo"
       width={size}
       height={Math.round(size * 0.81)}
