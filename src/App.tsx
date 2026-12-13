@@ -19,6 +19,7 @@ import {
   SupportModal,
 } from "./components/Modals"
 import ProjectTrackerView from "./components/ProjectTrackerView"
+import ProjectsView from "./components/ProjectsView"
 import SmartDocsView from "./components/SmartDocsView"
 import {
   INITIAL_ACTION_ITEMS,
@@ -27,6 +28,7 @@ import {
   INITIAL_COPILOT_MESSAGES,
   INITIAL_DOCS,
   INITIAL_MEETINGS,
+  INITIAL_PROJECTS,
   INITIAL_TASKS,
   SIMULATED_LIVE_LINES,
   TEAM_MEMBERS,
@@ -36,6 +38,7 @@ import type {
   AutomationLog,
   AutomationRule,
   CopilotMessage,
+  CorporateProject,
   DetectedActionItem,
   MeetingSession,
   NavKey,
@@ -49,6 +52,7 @@ import type {
 
 const NAV_ITEMS: { k: NavKey; label: string; sub?: string }[] = [
   { k: "dash", label: "Dashboard" },
+  { k: "proj", label: "Projects", sub: "Per Corporate · CRUD" },
   { k: "meet", label: "Meeting Hub", sub: "Google Meet Sync" },
   { k: "docs", label: "Smart Docs & Notes" },
   { k: "track", label: "Project Tracker", sub: "Spreadsheet Sync" },
@@ -67,6 +71,8 @@ export default function App() {
   const [wsDropdownOpen, setWsDropdownOpen] = useState(false)
 
   // Core data state
+  const [projects, setProjects] = useState<CorporateProject[]>(INITIAL_PROJECTS)
+  const [activeProjectId, setActiveProjectId] = useState<string>(INITIAL_PROJECTS[0].id)
   const [meetings, setMeetings] = useState<MeetingSession[]>(INITIAL_MEETINGS)
   const [activeMeetingId, setActiveMeetingId] = useState<string>(INITIAL_MEETINGS[0].id)
   const [simLineIdx, setSimLineIdx] = useState(0)
@@ -107,6 +113,12 @@ export default function App() {
   const [toasts, setToasts] = useState<ToastNotice[]>([])
 
   const workspace = WORKSPACES[workspaceIdx]
+  const corporateProjects = projects.filter((p) => p.workspaceId === workspace.id)
+  const activeProject =
+    projects.find((p) => p.id === activeProjectId && p.workspaceId === workspace.id) ??
+    corporateProjects[0] ??
+    projects[0]
+  const activeProjectTasks = activeProject ? tasks.filter((t) => t.projectId === activeProject.id) : tasks
   const activeMeeting = meetings.find((m) => m.id === activeMeetingId) ?? meetings[0]
   const liveMeeting = meetings.find((m) => m.isLive) ?? activeMeeting
   const primaryDoc = docs[0]
@@ -326,10 +338,54 @@ export default function App() {
     )
   }
 
-  const handleAddTask = (task: Omit<ProjectTask, "id" | "syncedToSheets" | "lastSyncedAt">) => {
+  // Corporate Project CRUD handlers
+  const handleSelectProject = (project: CorporateProject) => {
+    const wsIndex = WORKSPACES.findIndex((w) => w.id === project.workspaceId)
+    if (wsIndex !== -1 && wsIndex !== workspaceIdx) {
+      setWorkspaceIdx(wsIndex)
+    }
+    setActiveProjectId(project.id)
+    notify("Active Project Switched", `${project.name} (${project.code})`)
+  }
+
+  const handleCreateProject = (project: Omit<CorporateProject, "id">) => {
+    const created: CorporateProject = { ...project, id: `proj-${Date.now()}` }
+    setProjects((prev) => [created, ...prev])
+    if (created.workspaceId === workspace.id) {
+      setActiveProjectId(created.id)
+    }
+    notify("Project Created", `"${created.name}" ditambahkan ke ${WORKSPACES.find((w) => w.id === created.workspaceId)?.name ?? "Corporate"}.`)
+    pushLog("Corporate Portfolio", `Created project "${created.name}" (${created.code})`, "Success")
+  }
+
+  const handleUpdateProject = (updated: CorporateProject) => {
+    setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)))
+    notify("Project Updated", `"${updated.name}" berhasil diperbarui.`)
+    pushLog("Corporate Portfolio", `Updated project "${updated.name}" (${updated.progress}%)`, "Success")
+  }
+
+  const handleDeleteProject = (id: string) => {
+    const target = projects.find((p) => p.id === id)
+    setProjects((prev) => {
+      const remaining = prev.filter((p) => p.id !== id)
+      if (activeProjectId === id) {
+        const nextForWs = remaining.find((p) => p.workspaceId === workspace.id) ?? remaining[0]
+        if (nextForWs) setActiveProjectId(nextForWs.id)
+      }
+      return remaining
+    })
+    setTasks((prev) => prev.filter((t) => t.projectId !== id))
+    if (target) {
+      notify("Project Deleted", `"${target.name}" telah dihapus.`)
+      pushLog("Corporate Portfolio", `Deleted project "${target.name}"`, "Success")
+    }
+  }
+
+  const handleAddTask = (task: Omit<ProjectTask, "id" | "projectId" | "syncedToSheets" | "lastSyncedAt">) => {
     const created: ProjectTask = {
       ...task,
       id: `t-${Date.now()}`,
+      projectId: activeProject?.id ?? "proj-nus-1",
       syncedToSheets: sheetsConnected,
       lastSyncedAt: nowTimeStr(),
     }
@@ -379,6 +435,7 @@ export default function App() {
       setTasks((prev) => [
         {
           id: `t-ai-${Date.now()}`,
+          projectId: activeProject?.id ?? "proj-nus-1",
           title: item.title,
           assignee: item.assignee,
           assigneeHandle: item.assigneeHandle,
@@ -559,6 +616,8 @@ export default function App() {
                   type="button"
                   onClick={() => {
                     setWorkspaceIdx(idx)
+                    const firstProj = projects.find((p) => p.workspaceId === ws.id)
+                    if (firstProj) setActiveProjectId(firstProj.id)
                     setWsDropdownOpen(false)
                     notify("Workspace Switched", `Active organization: ${ws.name}`)
                   }}
@@ -648,8 +707,15 @@ export default function App() {
       <main className="flex min-h-0 min-w-0 flex-col overflow-hidden">
         <header className="flex h-16 shrink-0 items-center gap-4 border-b border-[#DCDAD5] px-6">
           <div className="text-[12px] text-[#6B6B6B]">
-            Projects <span className="mx-1">/</span>{" "}
-            <span className="font-medium text-[#111]">{workspace.project}</span>
+            <button
+              type="button"
+              onClick={() => setActiveNav("proj")}
+              className="hover:text-[#111] hover:underline"
+            >
+              Projects ({corporateProjects.length})
+            </button>{" "}
+            <span className="mx-1">/</span>{" "}
+            <span className="font-medium text-[#111]">{activeProject?.name ?? workspace.project}</span>
             {activeNav !== "dash" && (
               <>
                 <span className="mx-1">/</span>
@@ -864,7 +930,17 @@ export default function App() {
                       </tr>
                     </thead>
                     <tbody>
-                      {tasks.slice(0, 7).map((t) => (
+                      {activeProjectTasks.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} className="px-5 py-6 text-center text-[12px] text-[#6B6B6B]">
+                            Belum ada tugas pada proyek <b>{activeProject?.name}</b>.{" "}
+                            <button type="button" onClick={() => setActiveNav("track")} className="underline text-[#111]">
+                              Tambah di Project Tracker →
+                            </button>
+                          </td>
+                        </tr>
+                      ) : (
+                        activeProjectTasks.slice(0, 7).map((t) => (
                         <tr key={t.id} className="border-b border-[#DCDAD5] last:border-0 hover:bg-[#F3F2EF]/50">
                           <td className="py-2.5 pl-5 pr-3 font-medium">{t.title}</td>
                           <td className="px-3 text-[#262626]">{t.assignee}</td>
@@ -895,12 +971,28 @@ export default function App() {
                             </button>
                           </td>
                         </tr>
-                      ))}
+                        ))
+                      )}
                     </tbody>
                   </table>
                 </section>
               </div>
             </>
+          )}
+
+          {activeNav === "proj" && (
+            <ProjectsView
+              workspaces={WORKSPACES}
+              activeWorkspace={workspace}
+              projects={projects}
+              activeProjectId={activeProject?.id ?? ""}
+              tasks={tasks}
+              members={TEAM_MEMBERS}
+              onSelectProject={handleSelectProject}
+              onCreateProject={handleCreateProject}
+              onUpdateProject={handleUpdateProject}
+              onDeleteProject={handleDeleteProject}
+            />
           )}
 
           {activeNav === "meet" && (
@@ -933,7 +1025,9 @@ export default function App() {
 
           {activeNav === "track" && (
             <ProjectTrackerView
-              tasks={tasks}
+              projectName={activeProject?.name ?? workspace.project}
+              sheetName={activeProject?.sheetName ?? "Q4_Digital_Transformation.gsheet"}
+              tasks={activeProjectTasks}
               members={TEAM_MEMBERS}
               isSyncingSheets={isSyncingSheets}
               lastSheetSync={lastSheetSync}

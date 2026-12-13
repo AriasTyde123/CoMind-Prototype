@@ -27,6 +27,7 @@ export function CoMindLogo({ size = 38, className = "" }: { size?: number; class
 
 export const icons: Record<string, ReactNode> = {
   dash: <Oct><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z" /></Oct>,
+  proj: <Oct><path d="M3 6h6l2 2h10v11H3z" /></Oct>,
   meet: <Oct><rect x="3" y="6" width="12" height="12" /><path d="M15 10l6-3v10l-6-3" /></Oct>,
   docs: <Oct><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5" /></Oct>,
   track: <Oct><path d="M3 4h18v16H3zM3 10h18M3 15h18M9 4v16" /></Oct>,

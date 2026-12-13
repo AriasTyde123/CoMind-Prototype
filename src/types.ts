@@ -1,4 +1,21 @@
-export type NavKey = "dash" | "meet" | "docs" | "track" | "auto"
+export type NavKey = "dash" | "proj" | "meet" | "docs" | "track" | "auto"
+
+export type ProjectStatus = "Active" | "Planning" | "On Hold" | "Completed"
+
+export interface CorporateProject {
+  id: string
+  workspaceId: string
+  name: string
+  code: string
+  owner: string
+  division: string
+  status: ProjectStatus
+  targetDate: string
+  budget: string
+  progress: number
+  description: string
+  sheetName: string
+}
 
 export type TaskPriority = "High" | "Medium" | "Low"
 export type TaskStatus = "To Do" | "In Progress" | "Done"
@@ -64,6 +81,7 @@ export interface SmartDoc {
 
 export interface ProjectTask {
   id: string
+  projectId: string
   title: string
   assignee: string
   assigneeHandle: string

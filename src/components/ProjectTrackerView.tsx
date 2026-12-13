@@ -3,6 +3,8 @@ import type { ProjectTask, TaskPriority, TaskStatus, TeamMember } from "../types
 import { LABEL_CLS, icons } from "./Icons"
 
 interface Props {
+  projectName: string
+  sheetName: string
   tasks: ProjectTask[]
   members: TeamMember[]
   isSyncingSheets: boolean
@@ -10,13 +12,15 @@ interface Props {
   onCycleStatus: (id: string) => void
   onCyclePriority: (id: string) => void
   onUpdateProgress: (id: string, progress: number) => void
-  onAddTask: (task: Omit<ProjectTask, "id" | "syncedToSheets" | "lastSyncedAt">) => void
+  onAddTask: (task: Omit<ProjectTask, "id" | "projectId" | "syncedToSheets" | "lastSyncedAt">) => void
   onDeleteTask: (id: string) => void
   onSyncSheets: () => void
   onExportCsv: () => void
 }
 
 export default function ProjectTrackerView({
+  projectName,
+  sheetName,
   tasks,
   members,
   isSyncingSheets,
@@ -52,9 +56,9 @@ export default function ProjectTrackerView({
       {/* Header Controls */}
       <section className="flex flex-wrap items-center justify-between gap-4 border border-[#111] bg-white px-5 py-4">
         <div>
-          <div className={LABEL_CLS}>Spreadsheet Sync · Q4_Digital_Transformation.gsheet</div>
+          <div className={LABEL_CLS}>Spreadsheet Sync · {sheetName}</div>
           <div className="mt-1 flex items-center gap-3">
-            <h1 className="text-[20px] font-normal">Project Tracker</h1>
+            <h1 className="text-[20px] font-normal">Project Tracker — {projectName}</h1>
             <span className="border border-[#111] px-2 py-0.5 text-[10px] uppercase tracking-wider">
               {doneCount}/{tasks.length} Done
             </span>
