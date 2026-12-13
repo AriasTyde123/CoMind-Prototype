@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { CopilotMessage, DetectedActionItem, TeamMember } from "../types"
 import { CoMindLogo, LABEL_CLS, Mention, icons } from "./Icons"
 
@@ -38,6 +38,13 @@ export default function CopilotPanel({
   onSelectMember,
 }: Props) {
   const [input, setInput] = useState("")
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (messages.length > 0 || isThinking) {
+      scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" })
+    }
+  }, [messages.length, isThinking])
 
   const handleSend = () => {
     if (!input.trim() || isThinking) return
@@ -46,8 +53,8 @@ export default function CopilotPanel({
   }
 
   return (
-    <aside className="flex flex-col border-l border-[#111] bg-white">
-      <div className="flex items-center gap-3 border-b border-[#DCDAD5] px-5 py-4">
+    <aside className="flex h-full min-h-0 flex-col overflow-hidden border-l border-[#111] bg-white">
+      <div className="flex shrink-0 items-center gap-3 border-b border-[#DCDAD5] px-5 py-4">
         <span className="flex h-9 w-9 items-center justify-center border border-[#111] bg-[#F3F2EF]/60 p-1">
           <CoMindLogo size={26} />
         </span>
@@ -60,7 +67,7 @@ export default function CopilotPanel({
         </div>
       </div>
 
-      <div className="flex-1 space-y-5 overflow-auto px-5 py-4">
+      <div ref={scrollRef} className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
         {/* Instant Meeting Summary */}
         <section>
           <div className="mb-2 flex items-center justify-between">
@@ -179,7 +186,7 @@ export default function CopilotPanel({
       </div>
 
       {/* Prompt Input & Quick Chips */}
-      <div className="border-t border-[#DCDAD5] p-4">
+      <div className="shrink-0 border-t border-[#DCDAD5] bg-white p-4">
         <div className="mb-2 flex flex-wrap gap-1.5">
           {QUICK_PROMPTS.map((qp) => (
             <button

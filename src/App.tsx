@@ -528,7 +528,7 @@ export default function App() {
   return (
     <div className="grid h-screen min-w-[1280px] grid-cols-[240px_1fr_340px] overflow-hidden text-[13px] text-[#111]">
       {/* Sidebar */}
-      <aside className="flex flex-col border-r border-[#DCDAD5] bg-[#F3F2EF]/80 px-4 py-5">
+      <aside className="flex h-full min-h-0 flex-col overflow-y-auto border-r border-[#DCDAD5] bg-[#F3F2EF]/80 px-4 py-5">
         <button
           type="button"
           onClick={() => setActiveNav("dash")}
@@ -645,7 +645,7 @@ export default function App() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex min-w-0 flex-col overflow-hidden">
+      <main className="flex min-h-0 min-w-0 flex-col overflow-hidden">
         <header className="flex h-16 shrink-0 items-center gap-4 border-b border-[#DCDAD5] px-6">
           <div className="text-[12px] text-[#6B6B6B]">
             Projects <span className="mx-1">/</span>{" "}
